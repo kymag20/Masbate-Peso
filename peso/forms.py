@@ -332,16 +332,25 @@ class CustomAuthenticationForm(forms.Form):
         super().__init__(*args, **kwargs)
 
     def clean(self):
-        username = self.cleaned_data.get('username', '').strip()
+        from django.db.models import Q
+        login_id = self.cleaned_data.get('username', '').strip()
         password = self.cleaned_data.get('password')
 
-        if username and password:
-            self.user_cache = authenticate(self.request, username=username, password=password)
+        if login_id and password:
+            # Support login by exact/case-insensitive username OR email
+            matched_user = User.objects.filter(
+                Q(username__iexact=login_id) | Q(email__iexact=login_id)
+            ).first()
+            auth_username = matched_user.username if matched_user else login_id
+
+            self.user_cache = authenticate(self.request, username=auth_username, password=password)
             if self.user_cache is None:
                 # Check if account exists with this password but is inactive (pending/rejected)
-                inactive_user = User.objects.filter(username__iexact=username).first()
-                if inactive_user and inactive_user.check_password(password) and not inactive_user.is_active:
-                    profile = getattr(inactive_user, 'peso_profile', None)
+                if matched_user and matched_user.check_password(password) and not matched_user.is_active:
+                    try:
+                        profile = matched_user.peso_profile
+                    except Exception:
+                        profile = None
                     if profile and profile.approval_status == UserProfile.STATUS_PENDING:
                         raise forms.ValidationError(
                             "Ang iyong account ay kasalukuyang PENDING APPROVAL pa mula sa Provincial PESO Admin. "

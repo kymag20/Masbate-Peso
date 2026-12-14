@@ -62,7 +62,8 @@ class LookupChoice(models.Model):
     @classmethod
     def get_choices(cls, category):
         from django.core.cache import cache
-        cache_key = f"lookup_choices_{category}"
+        safe_cat = category.replace(' ', '_')
+        cache_key = f"lookup_choices_{safe_cat}"
         cached = cache.get(cache_key)
         if cached is not None:
             return cached
