@@ -9,6 +9,7 @@ from django.urls import reverse_lazy
 from django.db.models import Count, Sum, Q
 from django.utils import timezone
 from django.contrib import messages
+from django.core.cache import cache
 
 from peso.models import (
     PESOOffice,
@@ -55,6 +56,12 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         if profile and getattr(profile, 'is_municipal_encoder', False) and profile.peso_office:
             assigned_office = profile.peso_office
             office_filter_id = str(assigned_office.id)
+
+        dash_cache_key = f"dashboard_ctx_{office_filter_id or 'all'}_{period_filter}"
+        cached_dash = cache.get(dash_cache_key)
+        if cached_dash is not None:
+            context.update(cached_dash)
+            return context
 
         js_qs = Jobseeker.objects.all()
         emp_qs = Employer.objects.all()
@@ -196,7 +203,7 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         recent_jobseekers = Jobseeker.objects.select_related('originating_peso').order_by('-registration_date', '-id')[:10]
         recent_employers = Employer.objects.all().order_by('-registration_date', '-id')[:10]
 
-        context.update({
+        dash_payload = {
             'active_menu': 'dashboard',
             'selected_office_id': office_filter_id,
             'selected_period': period_filter,
@@ -228,7 +235,9 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             'chart_jobseekers_json': json.dumps(monthly_jobseekers),
             'chart_referrals_json': json.dumps(monthly_referrals),
             'chart_placements_json': json.dumps(monthly_placements),
-        })
+        }
+        cache.set(dash_cache_key, dash_payload, 60)
+        context.update(dash_payload)
         return context
 
 
@@ -243,7 +252,9 @@ class JobseekerCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         messages.success(self.request, "Jobseeker record created successfully!")
-        return super().form_valid(form)
+        resp = super().form_valid(form)
+        cache.clear()
+        return resp
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -261,7 +272,9 @@ class JobseekerUpdateView(LoginRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, f"Jobseeker {self.object.full_name} updated successfully!")
-        return super().form_valid(form)
+        resp = super().form_valid(form)
+        cache.clear()
+        return resp
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -282,7 +295,9 @@ class EmployerCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         messages.success(self.request, "Employer registered successfully!")
-        return super().form_valid(form)
+        resp = super().form_valid(form)
+        cache.clear()
+        return resp
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -300,7 +315,9 @@ class EmployerUpdateView(LoginRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, f"Employer {self.object.company_name} updated successfully!")
-        return super().form_valid(form)
+        resp = super().form_valid(form)
+        cache.clear()
+        return resp
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -355,7 +372,6 @@ class JobseekerListView(LoginRequiredMixin, ListView):
         context['q'] = self.request.GET.get('q', '')
         context['status_filter'] = self.request.GET.get('status', '')
         context['selected_office_id'] = self.request.GET.get('office', '')
-        context['jobseeker_form'] = JobseekerForm()
         return context
 
 
@@ -394,7 +410,6 @@ class EmployerListView(LoginRequiredMixin, ListView):
         context['industry_filter'] = self.request.GET.get('industry', '')
         context['municipality_filter'] = self.request.GET.get('municipality', '')
         context['industries'] = Employer.objects.exclude(industry='').values_list('industry', flat=True).distinct()[:20]
-        context['employer_form'] = EmployerForm()
         return context
 
 
@@ -419,7 +434,6 @@ class VacancyListView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context['active_menu'] = 'vacancies'
         context['q'] = self.request.GET.get('q', '')
-        context['vacancy_form'] = VacancyForm()
         return context
 
 
@@ -435,7 +449,6 @@ class ReferralListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['active_menu'] = 'referrals'
-        context['referral_form'] = ReferralForm()
         return context
 
 
@@ -451,7 +464,6 @@ class PlacementListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['active_menu'] = 'placements'
-        context['placement_form'] = PlacementForm()
         return context
 
 
@@ -467,7 +479,6 @@ class ServiceListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['active_menu'] = 'services'
-        context['service_form'] = ServiceForm()
         return context
 
 
@@ -483,7 +494,6 @@ class ProgramListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['active_menu'] = 'programs'
-        context['program_form'] = ProgramForm()
         return context
 
 
@@ -499,7 +509,6 @@ class JobFairListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['active_menu'] = 'job_fairs'
-        context['job_fair_form'] = JobFairForm()
         return context
 
 
@@ -612,6 +621,7 @@ class UserRegisterView(FormView):
 
     def form_valid(self, form):
         user = form.save()
+        cache.delete('peso_pending_approvals_v1')
         messages.success(
             self.request,
             f"Matagumpay na naisumite ang rehistrasyon para kay {user.username}! "
@@ -686,6 +696,7 @@ class UserApproveView(LoginRequiredMixin, View):
             return redirect('database:dashboard')
 
         profile.approve(request.user)
+        cache.delete('peso_pending_approvals_v1')
         full_title = profile.user.get_full_name() or profile.user.username
         office_title = profile.peso_office.name if profile.peso_office else "Provincial Admin"
         messages.success(
@@ -711,6 +722,7 @@ class UserRejectView(LoginRequiredMixin, View):
 
         reason = request.POST.get('rejection_reason', 'Account deactivated or rejected by Provincial Admin.')
         profile.reject(request.user, reason=reason)
+        cache.delete('peso_pending_approvals_v1')
         full_title = profile.user.get_full_name() or profile.user.username
         messages.warning(
             request,
