@@ -621,7 +621,7 @@ class UserRegisterView(FormView):
 
     def form_valid(self, form):
         user = form.save()
-        cache.delete('peso_pending_approvals_v1')
+        cache.delete('peso_pending_approvals_data_v1')
         messages.success(
             self.request,
             f"Matagumpay na naisumite ang rehistrasyon para kay {user.username}! "
@@ -696,7 +696,7 @@ class UserApproveView(LoginRequiredMixin, View):
             return redirect('database:dashboard')
 
         profile.approve(request.user)
-        cache.delete('peso_pending_approvals_v1')
+        cache.delete('peso_pending_approvals_data_v1')
         full_title = profile.user.get_full_name() or profile.user.username
         office_title = profile.peso_office.name if profile.peso_office else "Provincial Admin"
         messages.success(
@@ -722,7 +722,7 @@ class UserRejectView(LoginRequiredMixin, View):
 
         reason = request.POST.get('rejection_reason', 'Account deactivated or rejected by Provincial Admin.')
         profile.reject(request.user, reason=reason)
-        cache.delete('peso_pending_approvals_v1')
+        cache.delete('peso_pending_approvals_data_v1')
         full_title = profile.user.get_full_name() or profile.user.username
         messages.warning(
             request,

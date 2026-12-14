@@ -291,11 +291,64 @@
                     </ul>
                 </div>
 
-                <!-- Notifications Bell -->
-                <button class="btn btn-sm btn-light rounded-circle p-2 text-muted position-relative" style="width: 36px; height: 36px;">
-                    <i class="bi bi-bell"></i>
-                    <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
-                </button>
+                <!-- Notifications Bell Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light rounded-circle p-2 text-muted position-relative d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+                        <i class="bi bi-bell"></i>
+                        {% if pending_approvals_count > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light" style="font-size: 0.62rem; padding: 0.2rem 0.4rem;">
+                            {{ pending_approvals_count }}
+                        </span>
+                        {% endif %}
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end shadow border-0 p-0" style="width: 320px; border-radius: 14px; overflow: hidden;">
+                        <div class="px-3 py-2 bg-light border-bottom d-flex align-items-center justify-content-between">
+                            <span class="fw-bold text-dark small">Notifications</span>
+                            {% if pending_approvals_count > 0 %}
+                            <span class="badge rounded-pill bg-warning text-dark" style="font-size: 0.68rem;">{{ pending_approvals_count }} Pending</span>
+                            {% else %}
+                            <span class="badge rounded-pill bg-teal-subtle text-teal" style="font-size: 0.68rem;">Up to date</span>
+                            {% endif %}
+                        </div>
+                        <div style="max-height: 280px; overflow-y: auto;">
+                            {% if user.is_superuser or user_profile.is_provincial_admin %}
+                                {% if pending_approvals_preview %}
+                                    {% for p in pending_approvals_preview %}
+                                    <a href="{% url 'database:user_management' %}?status=PENDING" class="dropdown-item px-3 py-2 border-bottom d-flex align-items-start gap-2 text-wrap" style="font-size: 0.8rem;">
+                                        <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center flex-shrink-0 mt-1" style="width: 28px; height: 28px;">
+                                            <i class="bi bi-person-plus"></i>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="fw-semibold text-dark">{{ p.user.get_full_name|default:p.user.username }}</div>
+                                            <div class="text-muted" style="font-size: 0.72rem;">
+                                                Waiting approval &bull; {{ p.peso_office.name|default:"Provincial Staff" }}
+                                            </div>
+                                        </div>
+                                    </a>
+                                    {% endfor %}
+                                    <a href="{% url 'database:user_management' %}?status=PENDING" class="dropdown-item text-center py-2 fw-semibold text-teal small bg-light">
+                                        Review All Approvals &rarr;
+                                    </a>
+                                {% else %}
+                                    <div class="px-3 py-4 text-center text-muted small">
+                                        <i class="bi bi-check-circle text-success fs-4 d-block mb-1"></i>
+                                        Walang pending account approvals ngayon.
+                                    </div>
+                                {% endif %}
+                            {% else %}
+                                <div class="px-3 py-3 text-muted small">
+                                    <div class="fw-semibold text-dark mb-1">
+                                        <i class="bi bi-building text-teal me-1"></i>{{ user_profile.peso_office.name|default:"PESO Encoder Portal" }}
+                                    </div>
+                                    <div>Active ang iyong encoder account. Maaari kang mag-encode ng jobseekers at employers.</div>
+                                </div>
+                                <a href="{% url 'database:jobseeker_add' %}" class="dropdown-item text-center py-2 fw-semibold text-teal small bg-light border-top">
+                                    + Register New Jobseeker
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Settings Gear -->
                 <a href="{% url 'admin:index' %}" target="_blank" class="btn btn-sm btn-light rounded-circle p-2 text-muted d-none d-sm-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;" title="System Admin">

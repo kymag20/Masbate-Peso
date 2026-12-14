@@ -5,7 +5,7 @@ from peso.models import PESOOffice, Employer, Jobseeker, Vacancy, UserProfile
 def peso_global_context(request):
     """
     Supplies global context for the modern sidebar, user profile card,
-    and top bar filter dropdowns across authenticated pages.
+    notification bell dropdown, and top bar filter dropdowns.
     Skips all DB queries for unauthenticated requests (/login/, /register/).
     """
     empty_ctx = {
@@ -16,6 +16,7 @@ def peso_global_context(request):
         'total_vacancies_badge': 0,
         'user_profile': None,
         'pending_approvals_count': 0,
+        'pending_approvals_preview': [],
     }
 
     user = getattr(request, 'user', None)
@@ -41,18 +42,24 @@ def peso_global_context(request):
             cache.set('peso_global_badges_v1', cached_badges, 30)
 
         pending_count = 0
+        pending_preview = []
         if user.is_superuser or (profile and profile.is_provincial_admin):
-            pending_count = cache.get('peso_pending_approvals_v1')
-            if pending_count is None:
-                pending_count = UserProfile.objects.filter(
+            pending_data = cache.get('peso_pending_approvals_data_v1')
+            if pending_data is None:
+                pending_qs = UserProfile.objects.filter(
                     approval_status=UserProfile.STATUS_PENDING
-                ).count()
-                cache.set('peso_pending_approvals_v1', pending_count, 15)
+                ).select_related('user', 'peso_office').order_by('-created_at')
+                pending_count = pending_qs.count()
+                pending_preview = list(pending_qs[:5])
+                cache.set('peso_pending_approvals_data_v1', (pending_count, pending_preview), 15)
+            else:
+                pending_count, pending_preview = pending_data
 
         return {
             **cached_badges,
             'user_profile': profile,
             'pending_approvals_count': pending_count,
+            'pending_approvals_preview': pending_preview,
         }
     except Exception:
         return empty_ctx
