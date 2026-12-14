@@ -735,3 +735,59 @@ class HealthCheckView(View):
             'error': error_msg,
         }, status=200 if db_ok else 500)
 
+
+def custom_server_error_view(request):
+    """
+    Safe custom 500 error handler that reports DB configuration status
+    without exposing any secrets or credentials.
+    """
+    import sys
+    from django.http import HttpResponse
+    from django.conf import settings
+    from django.db import connection
+
+    exc_type, exc_value, _ = sys.exc_info()
+    exc_summary = f"{exc_type.__name__}: {exc_value}" if exc_type else "Unknown server error"
+
+    db_engine = settings.DATABASES['default']['ENGINE']
+    is_postgres = 'postgresql' in db_engine
+    db_status = "PostgreSQL configured" if is_postgres else "SQLite FALLBACK (DATABASE_URL is NOT set in Vercel Environment Variables!)"
+
+    if is_postgres:
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1")
+            db_conn_text = "Connected"
+        except Exception as e:
+            db_conn_text = f"Connection failed ({type(e).__name__}: {e})"
+    else:
+        db_conn_text = "Not connected (SQLite does not exist on Vercel)"
+
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Error (500) - PESO Masbate</title>
+    <style>
+        body {{ font-family: system-ui, -apple-system, sans-serif; background: #F1F5F9; color: #0F172A; padding: 2rem; }}
+        .box {{ max-width: 680px; margin: 2rem auto; background: #fff; border-radius: 16px; padding: 2rem; box-shadow: 0 10px 25px rgba(0,0,0,0.06); border-left: 5px solid #DC2626; }}
+        h2 {{ margin-top: 0; color: #DC2626; }}
+        code {{ background: #F8FAFC; padding: 0.2rem 0.45rem; border-radius: 6px; border: 1px solid #E2E8F0; font-size: 0.88rem; word-break: break-word; display: inline-block; }}
+        .row {{ margin: 0.75rem 0; }}
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>Server Error (500)</h2>
+        <div class="row"><strong>Database Config:</strong> <code>{db_status}</code></div>
+        <div class="row"><strong>Database Status:</strong> <code>{db_conn_text}</code></div>
+        <div class="row"><strong>Error Details:</strong> <code>{exc_summary}</code></div>
+        <p style="font-size:0.9rem;color:#475569;margin-top:1.25rem;">
+            If Database Config shows <strong>SQLite FALLBACK</strong>, add <code>DATABASE_URL</code>, <code>SECRET_KEY</code>, <code>DEBUG=False</code>, and <code>ALLOWED_HOSTS=.vercel.app</code> in <strong>Vercel Dashboard &rarr; Settings &rarr; Environment Variables</strong>, then Redeploy.
+        </p>
+    </div>
+</body>
+</html>"""
+    return HttpResponse(html, status=500)
+
