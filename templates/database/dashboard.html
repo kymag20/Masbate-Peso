@@ -321,7 +321,7 @@
 <script>
     // 1. Jobseekers Wave Sparkline (Left card)
     const ctxJs = document.getElementById('jobseekerSparkline');
-    if (ctxJs) {
+    if (ctxJs && typeof Chart !== 'undefined') {
         new Chart(ctxJs, {
             type: 'line',
             data: {
@@ -347,7 +347,7 @@
 
     // 2. Employers Wave Sparkline (Left card)
     const ctxEmp = document.getElementById('employerSparkline');
-    if (ctxEmp) {
+    if (ctxEmp && typeof Chart !== 'undefined') {
         new Chart(ctxEmp, {
             type: 'line',
             data: {
@@ -373,13 +373,14 @@
 
     // 3. Circular Donut Gauge (Matching 84% from reference photo)
     const ctxGauge = document.getElementById('circularGaugeChart');
-    if (ctxGauge) {
-        const rateVal = {{ placement_rate|default:"84" }};
+    if (ctxGauge && typeof Chart !== 'undefined') {
+        const rawRate = Number('{{ placement_rate|default:"84" }}') || 0;
+        const rateVal = Math.min(100, Math.max(0, rawRate));
         new Chart(ctxGauge, {
             type: 'doughnut',
             data: {
                 datasets: [{
-                    data: [rateVal, 100 - rateVal],
+                    data: [rateVal, Math.max(0, 100 - rateVal)],
                     backgroundColor: ['#0D9488', '#F1F5F9'],
                     borderWidth: 0,
                     circumference: 360
@@ -396,7 +397,7 @@
 
     // 4. Large Monthly Trend Line Chart
     const ctxTrend = document.getElementById('monthlyActivityChart');
-    if (ctxTrend) {
+    if (ctxTrend && typeof Chart !== 'undefined') {
         const months = {{ chart_months_json|safe }};
         const jsData = {{ chart_jobseekers_json|safe }};
         const refData = {{ chart_referrals_json|safe }};

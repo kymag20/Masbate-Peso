@@ -121,7 +121,8 @@
             border: 1px solid #E2E8F0;
             border-radius: 20px;
             padding: 0.45rem 1rem;
-            width: 280px;
+            width: 100%;
+            max-width: 280px;
             box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
         }
         .quick-search-pill input {
@@ -130,6 +131,28 @@
             outline: none;
             font-size: 0.825rem;
             width: 100%;
+        }
+
+        /* Custom Utility Classes used across templates */
+        .text-teal { color: #0D9488 !important; }
+        .bg-teal-subtle { background-color: #CCFBF1 !important; }
+        .border-teal-subtle { border-color: #99F6E4 !important; }
+        .text-amber { color: #D97706 !important; }
+        .text-amber-dark { color: #92400E !important; }
+        .bg-amber-subtle { background-color: #FEF3C7 !important; }
+        .btn-white {
+            background-color: #FFFFFF;
+            color: #334155;
+            border-color: #E2E8F0;
+        }
+        .btn-white:hover:not(:disabled) {
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        .alert-error {
+            color: #842029;
+            background-color: #F8D7DA;
+            border-color: #F5C2C7;
         }
 
         /* Buttons */
@@ -248,7 +271,7 @@
                 </button>
                 <div class="quick-search-pill d-flex align-items-center">
                     <i class="bi bi-search text-muted me-2" style="font-size: 0.85rem;"></i>
-                    <input type="text" id="globalQuickSearch" placeholder="Quick search..." onkeyup="if(event.key==='Enter'){window.location.href='{% url 'database:jobseeker_list' %}?q='+this.value;}">
+                    <input type="text" id="globalQuickSearch" placeholder="Quick search..." onkeyup="if(event.key==='Enter'){window.location.href='{% url 'database:jobseeker_list' %}?q='+encodeURIComponent(this.value);}">
                 </div>
             </div>
 
