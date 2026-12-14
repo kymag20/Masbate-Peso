@@ -111,6 +111,8 @@ try:
                 ssl_require=True,
             )
         }
+        DATABASES['default'].setdefault('OPTIONS', {})
+        DATABASES['default']['OPTIONS']['connect_timeout'] = 10
     else:
         DATABASES = {
             'default': {
@@ -128,9 +130,19 @@ except ImportError:
 
 
 # ============================================================
-# SESSION — Use database-backed sessions (works on serverless)
+# CACHE & SESSION — Fast in-memory cache + DB-backed sessions
 # ============================================================
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'peso-masbate-cache',
+        'TIMEOUT': 60,
+        'OPTIONS': {'MAX_ENTRIES': 500},
+    }
+}
+
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_SAVE_EVERY_REQUEST = False      # Only write session on login/change (prevents DB lock under load)
 SESSION_COOKIE_AGE = 86400 * 7           # 7 days
 SESSION_COOKIE_SECURE = not DEBUG         # True on HTTPS (Vercel), False on local
 SESSION_COOKIE_HTTPONLY = True

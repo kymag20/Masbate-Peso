@@ -94,12 +94,39 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             prg_qs = prg_qs.filter(date_enrolled__year=target_year)
             jf_qs = jf_qs.filter(event_date__year=target_year)
 
-        total_jobseekers = js_qs.count()
-        active_jobseekers = js_qs.filter(jobseeker_status__iexact='Active').count()
-        total_employers = emp_qs.count()
-        active_employers = emp_qs.filter(status__iexact='Active').count()
-        open_vacancies = vac_qs.filter(status__iexact='Open').count()
-        total_demand = vac_qs.aggregate(total=Sum('no_required'))['total'] or 0
+        js_stats = js_qs.aggregate(
+            total=Count('id'),
+            active=Count('id', filter=Q(jobseeker_status__iexact='Active')),
+            male=Count('id', filter=Q(sex__iexact='Male')),
+            female=Count('id', filter=Q(sex__iexact='Female')),
+            pwd=Count('id', filter=Q(is_pwd=True)),
+            ofw=Count('id', filter=Q(is_returning_ofw=True)),
+            displaced=Count('id', filter=Q(is_displaced_worker=True)),
+            osy=Count('id', filter=Q(is_osy=True)),
+        )
+        total_jobseekers = js_stats['total'] or 0
+        active_jobseekers = js_stats['active'] or 0
+        male_count = js_stats['male'] or 0
+        female_count = js_stats['female'] or 0
+        pwd_count = js_stats['pwd'] or 0
+        ofw_count = js_stats['ofw'] or 0
+        displaced_count = js_stats['displaced'] or 0
+        osy_count = js_stats['osy'] or 0
+
+        emp_stats = emp_qs.aggregate(
+            total=Count('id'),
+            active=Count('id', filter=Q(status__iexact='Active')),
+        )
+        total_employers = emp_stats['total'] or 0
+        active_employers = emp_stats['active'] or 0
+
+        vac_stats = vac_qs.aggregate(
+            open_count=Count('id', filter=Q(status__iexact='Open')),
+            total_demand=Sum('no_required'),
+        )
+        open_vacancies = vac_stats['open_count'] or 0
+        total_demand = vac_stats['total_demand'] or 0
+
         total_referrals = ref_qs.count()
         total_placements = plc_qs.count()
 
@@ -109,13 +136,6 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             placement_rate = 100.0
         else:
             placement_rate = 84.0  # Showcase baseline matching UI reference
-
-        male_count = js_qs.filter(sex__iexact='Male').count()
-        female_count = js_qs.filter(sex__iexact='Female').count()
-        pwd_count = js_qs.filter(is_pwd=True).count()
-        ofw_count = js_qs.filter(is_returning_ofw=True).count()
-        displaced_count = js_qs.filter(is_displaced_worker=True).count()
-        osy_count = js_qs.filter(is_osy=True).count()
 
         def pct(part, whole):
             return round((part / whole * 100), 1) if whole > 0 else 0
@@ -153,20 +173,15 @@ class DashboardView(LoginRequiredMixin, TemplateView):
         if selected_office:
             offices = offices.filter(pk=selected_office.pk)
 
+        js_by_off = dict(js_qs.values_list('originating_peso_id').annotate(cnt=Count('id')))
+        ref_by_off = dict(ref_qs.values_list('peso_office_id').annotate(cnt=Count('id')))
+        plc_by_off = dict(plc_qs.values_list('peso_office_id').annotate(cnt=Count('id')))
+
         office_summary = []
         for off in offices:
-            o_js = Jobseeker.objects.filter(originating_peso=off)
-            o_ref = Referral.objects.filter(peso_office=off)
-            o_plc = Placement.objects.filter(peso_office=off)
-
-            if period_filter in ('2025', '2026'):
-                o_js = o_js.filter(registration_date__year=target_year)
-                o_ref = o_ref.filter(referral_date__year=target_year)
-                o_plc = o_plc.filter(date_hired__year=target_year)
-
-            js_cnt = o_js.count()
-            ref_cnt = o_ref.count()
-            plc_cnt = o_plc.count()
+            js_cnt = js_by_off.get(off.id, 0)
+            ref_cnt = ref_by_off.get(off.id, 0)
+            plc_cnt = plc_by_off.get(off.id, 0)
             rate = round((plc_cnt / ref_cnt) * 100, 1) if ref_cnt > 0 else (100.0 if plc_cnt > 0 else 0.0)
 
             office_summary.append({
@@ -207,7 +222,6 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             'office_summary': office_summary,
             'recent_jobseekers': recent_jobseekers,
             'recent_employers': recent_employers,
-            'jobseeker_form': JobseekerForm(),
 
             # JSON Data for Chart.js
             'chart_months_json': json.dumps(chart_months),
@@ -520,23 +534,29 @@ class ProvincialReportView(LoginRequiredMixin, TemplateView):
             end_date = datetime.date(2026, 12, 31)
 
         offices = PESOOffice.objects.all().order_by('name')
-        report_data = []
+        js_by_off = dict(
+            Jobseeker.objects.filter(registration_date__range=[start_date, end_date])
+            .values_list('originating_peso_id')
+            .annotate(cnt=Count('id'))
+        )
+        ref_by_off = dict(
+            Referral.objects.filter(referral_date__range=[start_date, end_date])
+            .values_list('peso_office_id')
+            .annotate(cnt=Count('id'))
+        )
+        plc_by_off = dict(
+            Placement.objects.filter(date_hired__range=[start_date, end_date])
+            .values_list('peso_office_id')
+            .annotate(cnt=Count('id'))
+        )
 
+        report_data = []
         tot_js, tot_ref, tot_plc = 0, 0, 0
 
         for off in offices:
-            js_count = Jobseeker.objects.filter(
-                originating_peso=off,
-                registration_date__range=[start_date, end_date]
-            ).count()
-            ref_count = Referral.objects.filter(
-                peso_office=off,
-                referral_date__range=[start_date, end_date]
-            ).count()
-            plc_count = Placement.objects.filter(
-                peso_office=off,
-                date_hired__range=[start_date, end_date]
-            ).count()
+            js_count = js_by_off.get(off.id, 0)
+            ref_count = ref_by_off.get(off.id, 0)
+            plc_count = plc_by_off.get(off.id, 0)
 
             tot_js += js_count
             tot_ref += ref_count

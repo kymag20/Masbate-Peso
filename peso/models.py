@@ -61,8 +61,15 @@ class LookupChoice(models.Model):
 
     @classmethod
     def get_choices(cls, category):
-        items = cls.objects.filter(category=category, is_active=True).values_list('value', flat=True)
-        return [(item, item) for item in items]
+        from django.core.cache import cache
+        cache_key = f"lookup_choices_{category}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+        items = list(cls.objects.filter(category=category, is_active=True).values_list('value', flat=True))
+        result = [(item, item) for item in items]
+        cache.set(cache_key, result, 60)
+        return result
 
 
 # ==============================================================================
