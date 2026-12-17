@@ -248,7 +248,7 @@ class JobseekerCreateView(LoginRequiredMixin, CreateView):
     model = Jobseeker
     form_class = JobseekerForm
     template_name = 'database/jobseeker_form.html'
-    success_url = reverse_lazy('database:jobseeker_list')
+    success_url = '/portal/jobseekers/'
 
     def form_valid(self, form):
         messages.success(self.request, "Jobseeker record created successfully!")
@@ -268,7 +268,7 @@ class JobseekerUpdateView(LoginRequiredMixin, UpdateView):
     model = Jobseeker
     form_class = JobseekerForm
     template_name = 'database/jobseeker_form.html'
-    success_url = reverse_lazy('database:jobseeker_list')
+    success_url = '/portal/jobseekers/'
 
     def form_valid(self, form):
         messages.success(self.request, f"Jobseeker {self.object.full_name} updated successfully!")
@@ -291,7 +291,7 @@ class EmployerCreateView(LoginRequiredMixin, CreateView):
     model = Employer
     form_class = EmployerForm
     template_name = 'database/employer_form.html'
-    success_url = reverse_lazy('database:employer_list')
+    success_url = '/portal/employers/'
 
     def form_valid(self, form):
         messages.success(self.request, "Employer registered successfully!")
@@ -311,7 +311,7 @@ class EmployerUpdateView(LoginRequiredMixin, UpdateView):
     model = Employer
     form_class = EmployerForm
     template_name = 'database/employer_form.html'
-    success_url = reverse_lazy('database:employer_list')
+    success_url = '/portal/employers/'
 
     def form_valid(self, form):
         messages.success(self.request, f"Employer {self.object.company_name} updated successfully!")
@@ -610,6 +610,9 @@ class CustomLoginView(auth_views.LoginView):
     authentication_form = CustomAuthenticationForm
     redirect_authenticated_user = True
 
+    def get_success_url(self):
+        return '/portal/'
+
 
 class UserRegisterView(FormView):
     """
@@ -617,7 +620,7 @@ class UserRegisterView(FormView):
     """
     template_name = 'registration/register.html'
     form_class = UserRegistrationForm
-    success_url = reverse_lazy('login')
+    success_url = reverse_lazy('landing')
 
     def form_valid(self, form):
         user = form.save()
@@ -644,7 +647,7 @@ class UserManagementView(LoginRequiredMixin, ListView):
         profile = getattr(request.user, 'peso_profile', None)
         if not (request.user.is_superuser or (profile and profile.is_provincial_admin)):
             messages.error(request, "Access restricted: Only Provincial PESO Administrators can access User Approvals.")
-            return redirect('database:dashboard')
+            return redirect('/portal/')
         return super().dispatch(request, *args, **kwargs)
 
     def get_queryset(self):
@@ -693,7 +696,7 @@ class UserApproveView(LoginRequiredMixin, View):
         admin_profile = getattr(request.user, 'peso_profile', None)
         if not (request.user.is_superuser or (admin_profile and admin_profile.is_provincial_admin)):
             messages.error(request, "Unauthorized action.")
-            return redirect('database:dashboard')
+            return redirect('/portal/')
 
         profile.approve(request.user)
         cache.delete('peso_pending_approvals_data_v1')
@@ -703,7 +706,7 @@ class UserApproveView(LoginRequiredMixin, View):
             request,
             f"Account ni {full_title} ({office_title}) ay matagumpay na NAAPRUBAHAN at maaari na ngayong mag-login!"
         )
-        return redirect('database:user_management')
+        return redirect('/portal/users/')
 
     def get(self, request, pk):
         return self.post(request, pk)
@@ -718,7 +721,7 @@ class UserRejectView(LoginRequiredMixin, View):
         admin_profile = getattr(request.user, 'peso_profile', None)
         if not (request.user.is_superuser or (admin_profile and admin_profile.is_provincial_admin)):
             messages.error(request, "Unauthorized action.")
-            return redirect('database:dashboard')
+            return redirect('/portal/')
 
         reason = request.POST.get('rejection_reason', 'Account deactivated or rejected by Provincial Admin.')
         profile.reject(request.user, reason=reason)
@@ -728,10 +731,17 @@ class UserRejectView(LoginRequiredMixin, View):
             request,
             f"Account ni {full_title} ay NA-DEACTIVATE / NA-REJECT."
         )
-        return redirect('database:user_management')
+        return redirect('/portal/users/')
 
     def get(self, request, pk):
         return self.post(request, pk)
+
+
+class LandingView(TemplateView):
+    """
+    Public landing page with hero banner background.
+    """
+    template_name = 'landing.html'
 
 
 class HealthCheckView(View):

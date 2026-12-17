@@ -270,7 +270,7 @@
                 </button>
                 <div class="quick-search-pill d-flex align-items-center">
                     <i class="bi bi-search text-muted me-2" style="font-size: 0.85rem;"></i>
-                    <input type="text" id="globalQuickSearch" placeholder="Quick search..." onkeyup="if(event.key==='Enter'){window.location.href='{% url 'database:jobseeker_list' %}?q='+encodeURIComponent(this.value);}">
+                    <input type="text" id="globalQuickSearch" placeholder="Quick search..." onkeyup="if(event.key==='Enter'){window.location.href='/portal/jobseekers/?q='+encodeURIComponent(this.value);}">
                 </div>
             </div>
 
@@ -283,10 +283,10 @@
                         {% if selected_office %}{{ selected_office.name }}{% else %}All PESO Offices{% endif %}
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" style="max-height: 280px; overflow-y: auto; font-size: 0.82rem;">
-                        <li><a class="dropdown-item {% if not selected_office_id %}active fw-bold{% endif %}" href="?{% if selected_period %}period={{ selected_period }}{% endif %}">All PESO Offices</a></li>
+                        <li><a class="dropdown-item {% if not selected_office_id %}active fw-bold{% endif %}" href="/portal/?{% if selected_period %}period={{ selected_period }}{% endif %}">All PESO Offices</a></li>
                         <li><hr class="dropdown-divider my-1"></li>
                         {% for off in peso_offices_list %}
-                        <li><a class="dropdown-item {% if selected_office_id == off.id|stringformat:'s' %}active fw-bold{% endif %}" href="?office={{ off.id }}{% if selected_period %}&period={{ selected_period }}{% endif %}">{{ off.name }}</a></li>
+                        <li><a class="dropdown-item {% if selected_office_id == off.id|stringformat:'s' %}active fw-bold{% endif %}" href="/portal/?office={{ off.id }}{% if selected_period %}&period={{ selected_period }}{% endif %}">{{ off.name }}</a></li>
                         {% endfor %}
                     </ul>
                 </div>
@@ -314,7 +314,7 @@
                             {% if user.is_superuser or user_profile.is_provincial_admin %}
                                 {% if pending_approvals_preview %}
                                     {% for p in pending_approvals_preview %}
-                                    <a href="{% url 'database:user_management' %}?status=PENDING" class="dropdown-item px-3 py-2 border-bottom d-flex align-items-start gap-2 text-wrap" style="font-size: 0.8rem;">
+                                    <a href="/portal/users/?status=PENDING" class="dropdown-item px-3 py-2 border-bottom d-flex align-items-start gap-2 text-wrap" style="font-size: 0.8rem;">
                                         <div class="rounded-circle bg-warning-subtle text-warning d-flex align-items-center justify-content-center flex-shrink-0 mt-1" style="width: 28px; height: 28px;">
                                             <i class="bi bi-person-plus"></i>
                                         </div>
@@ -326,7 +326,7 @@
                                         </div>
                                     </a>
                                     {% endfor %}
-                                    <a href="{% url 'database:user_management' %}?status=PENDING" class="dropdown-item text-center py-2 fw-semibold text-teal small bg-light">
+                                    <a href="/portal/users/?status=PENDING" class="dropdown-item text-center py-2 fw-semibold text-teal small bg-light">
                                         Review All Approvals &rarr;
                                     </a>
                                 {% else %}
@@ -342,7 +342,7 @@
                                     </div>
                                     <div>Active ang iyong encoder account. Maaari kang mag-encode ng jobseekers at employers.</div>
                                 </div>
-                                <a href="{% url 'database:jobseeker_add' %}" class="dropdown-item text-center py-2 fw-semibold text-teal small bg-light border-top">
+                                <a href="/portal/jobseekers/add/" class="dropdown-item text-center py-2 fw-semibold text-teal small bg-light border-top">
                                     + Register New Jobseeker
                                 </a>
                             {% endif %}
@@ -362,8 +362,8 @@
                         <span>Add Record</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 py-2" style="font-size: 0.85rem; border-radius: 14px;">
-                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'database:jobseeker_add' %}"><i class="bi bi-person-plus text-primary fs-6"></i>New Jobseeker</a></li>
-                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'database:employer_add' %}"><i class="bi bi-building-add text-amber fs-6"></i>New Employer</a></li>
+                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="/portal/jobseekers/add/"><i class="bi bi-person-plus text-primary fs-6"></i>New Jobseeker</a></li>
+                        <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="/portal/employers/add/"><i class="bi bi-building-add text-amber fs-6"></i>New Employer</a></li>
                         <li><hr class="dropdown-divider my-1"></li>
                         <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'admin:peso_vacancy_add' %}" target="_blank"><i class="bi bi-briefcase text-info fs-6"></i>Post Vacancy</a></li>
                         <li><a class="dropdown-item py-2 d-flex align-items-center gap-2" href="{% url 'admin:peso_referral_add' %}" target="_blank"><i class="bi bi-arrow-left-right text-success fs-6"></i>New Referral</a></li>

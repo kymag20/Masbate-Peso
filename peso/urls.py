@@ -1,5 +1,6 @@
 from django.urls import path
 from .views import (
+    LandingView,
     DashboardView,
     ProvincialReportView,
     JobseekerListView,
@@ -25,6 +26,9 @@ from .views import (
 app_name = 'database'
 
 urlpatterns = [
+    # Public Landing Page
+    path('landing/', LandingView.as_view(), name='landing'),
+
     # Health check (safe diagnostics)
     path('health/', HealthCheckView.as_view(), name='health_check'),
 

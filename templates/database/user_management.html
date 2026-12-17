@@ -11,7 +11,7 @@
         <p class="text-muted small mb-0">Provincial Administrator Console &bull; Review, approve, and verify municipal encoder accounts across Masbate</p>
     </div>
     <div class="d-flex align-items-center gap-2">
-        <a href="{% url 'register' %}" target="_blank" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 shadow-sm px-3" style="border-radius: 20px;">
+        <a href="/register/" target="_blank" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 shadow-sm px-3" style="border-radius: 20px;">
             <i class="bi bi-box-arrow-up-right"></i>
             <span>Open Registration Form</span>
         </a>
@@ -224,7 +224,7 @@
                         <div class="d-flex align-items-center justify-content-end gap-1">
                             {% if profile.approval_status == 'PENDING' %}
                             <!-- One-click Approve Button -->
-                            <form method="post" action="{% url 'database:user_approve' profile.pk %}" class="d-inline">
+                            <form method="post" action="/portal/users/{{ profile.pk }}/approve/" class="d-inline">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-sm btn-success d-flex align-items-center gap-1 px-2 py-1 shadow-sm" style="border-radius: 8px; font-size: 0.78rem;" title="Approve & Activate Account">
                                     <i class="bi bi-check-lg"></i>
@@ -241,7 +241,7 @@
                             </button>
                             {% else %}
                             <!-- Re-approve button -->
-                            <form method="post" action="{% url 'database:user_approve' profile.pk %}" class="d-inline">
+                            <form method="post" action="/portal/users/{{ profile.pk }}/approve/" class="d-inline">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-sm btn-outline-success d-flex align-items-center gap-1 px-2 py-1" style="border-radius: 8px; font-size: 0.75rem;" title="Reactivate Account">
                                     <i class="bi bi-arrow-counterclockwise"></i>
@@ -255,7 +255,7 @@
                         <div class="modal fade" id="rejectModal{{ profile.pk }}" tabindex="-1" aria-labelledby="rejectModalLabel{{ profile.pk }}" aria-hidden="true">
                             <div class="modal-dialog modal-dialog-centered">
                                 <div class="modal-content border-0 shadow">
-                                    <form method="post" action="{% url 'database:user_reject' profile.pk %}">
+                                    <form method="post" action="/portal/users/{{ profile.pk }}/reject/">
                                         {% csrf_token %}
                                         <div class="modal-header border-bottom py-3">
                                             <h6 class="modal-title fw-bold text-dark" id="rejectModalLabel{{ profile.pk }}">

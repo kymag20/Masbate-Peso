@@ -4,16 +4,17 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.auth import views as auth_views
-from peso.views import CustomLoginView, UserRegisterView
+from peso.views import CustomLoginView, UserRegisterView, LandingView
 
 handler500 = 'peso.views.custom_server_error_view'
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('login/', CustomLoginView.as_view(), name='login'),
-    path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
+    path('logout/', auth_views.LogoutView.as_view(next_page='landing'), name='logout'),
     path('register/', UserRegisterView.as_view(), name='register'),
-    path('', include(('peso.urls', 'database'), namespace='database')),
+    path('', LandingView.as_view(), name='landing'),
+    path('portal/', include(('peso.urls', 'database'), namespace='database')),
 ]
 
 if settings.DEBUG:
